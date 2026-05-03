@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Information about a user, their skills, and credits.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "bio": { "type": "string" },
+        "teachSkills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] }
+            }
+          }
+        },
+        "learnSkills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] }
+            }
+          }
+        },
+        "credits": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "credits"]
+    },
+    "Session": {
+      "title": "Skill Exchange Session",
+      "description": "A scheduled or requested session between a teacher and a learner.",
+      "type": "object",
+      "properties": {
+        "learnerId": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "skill": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "completed", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["learnerId", "teacherId", "skill", "status"]
+    },
+    "Roadmap": {
+      "title": "Learning Roadmap",
+      "description": "An AI-generated learning roadmap for a specific skill.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "skill": { "type": "string" },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": { "type": "integer" },
+              "task": { "type": "string" },
+              "resources": { "type": "array", "items": { "type": "string" } },
+              "practice": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "skill", "plan"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and skill data."
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Skill exchange sessions between users."
+    },
+    "/roadmaps/{roadmapId}": {
+      "schema": "Roadmap",
+      "description": "AI-generated roadmaps for users."
+    }
+  }
+}

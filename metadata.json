@@ -1,0 +1,11 @@
+{
+  "name": "SkillLoop AI",
+  "description": "An AI-powered skill-exchange platform helping users learn through time-based credits and smart matching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "AI Skill Matching",
+    "Learning Roadmap Generation",
+    "Time-based Credit System",
+    "AI Tutor Support"
+  ]
+}

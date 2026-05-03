@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.name is string && data.name.size() <= 100 &&
+               data.email is string && data.email.size() <= 100 &&
+               data.credits is int && data.credits >= 0;
+      }
+
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // Allow searching for teachers
+      
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming()) && incoming().credits == 2;
+      
+      allow update: if isSignedIn() && isOwner(userId) && isValidUser(incoming()) && (
+        // Allow self-update of bio and skills
+        incoming().diff(existing()).affectedKeys().hasOnly(['bio', 'teachSkills', 'learnSkills', 'name'])
+      );
+      
+      allow update: if isSignedIn() && (
+        // Allow credit decrement if learner (support up to 3 credits)
+        (isOwner(userId) && incoming().credits < existing().credits && (existing().credits - incoming().credits) <= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['credits'])) ||
+        // Allow credit increment if teacher (support up to 3 credits)
+        (isOwner(userId) && incoming().credits > existing().credits && (incoming().credits - existing().credits) <= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['credits']))
+      );
+    }
+
+    // --- Sessions ---
+    match /sessions/{sessionId} {
+      function isValidSession(data) {
+        return data.learnerId is string && data.teacherId is string &&
+               data.skill is string && data.status in ['pending', 'accepted', 'completed', 'rejected'];
+      }
+
+      allow read: if isSignedIn() && (isOwner(existing().learnerId) || isOwner(existing().teacherId));
+      allow create: if isSignedIn() && isOwner(incoming().learnerId) && isValidSession(incoming()) && incoming().status == 'pending';
+      
+      allow update: if isSignedIn() && (
+        // Teacher can accept/reject or complete
+        (isOwner(existing().teacherId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && incoming().status in ['accepted', 'rejected', 'completed']) ||
+        // Learner can cancel (reject)
+        (isOwner(existing().learnerId) && existing().status == 'pending' && incoming().status == 'rejected' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+    }
+
+    // --- Roadmaps ---
+    match /roadmaps/{roadmapId} {
+      allow read: if isSignedIn() && isOwner(existing().userId);
+      allow create: if isSignedIn() && isOwner(incoming().userId);
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}
